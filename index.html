@@ -1,0 +1,686 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coding Conf — Ticket Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --orange: #F4A261;
+      --orange-light: #F9C784;
+      --bg: #0D0D1A;
+      --bg2: #13132B;
+      --bg3: #1A1A35;
+      --border: rgba(244,162,97,0.25);
+      --text: #E8E4FF;
+      --muted: rgba(232,228,255,0.55);
+      --error: #FF6B6B;
+      --success: #52D4A0;
+      --radius: 14px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inconsolata', monospace;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 80% 10%, rgba(244,162,97,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 35% at 10% 80%, rgba(130,100,255,0.10) 0%, transparent 55%),
+        radial-gradient(ellipse 30% 25% at 50% 50%, rgba(244,162,97,0.04) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 80px;
+    }
+
+    .logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--orange-light);
+      text-transform: uppercase;
+      margin-bottom: 48px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 28px; height: 28px;
+      background: var(--orange);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    .form-section {
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    .form-section h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #fff 0%, var(--orange-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .form-section p {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 36px;
+    }
+
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      text-align: left;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .field { margin-bottom: 22px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      background: var(--bg3);
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--orange);
+      background: rgba(244,162,97,0.06);
+    }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-preview {
+      display: flex; align-items: center; gap: 14px;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .upload-preview img {
+      width: 52px; height: 52px; border-radius: 10px;
+      object-fit: cover; border: 2px solid var(--orange);
+    }
+    .upload-placeholder {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .upload-icon {
+      width: 44px; height: 44px;
+      background: rgba(244,162,97,0.12);
+      border: 1px solid rgba(244,162,97,0.3);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .upload-placeholder span { font-size: 0.85rem; color: var(--muted); }
+    .upload-placeholder strong { color: var(--text); }
+    .upload-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .input-wrap { position: relative; }
+    .input-wrap .prefix {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: 1rem; pointer-events: none;
+    }
+    input[type="text"], input[type="email"] {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      font-family: 'Inconsolata', monospace;
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]:focus, input[type="email"]:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px rgba(244,162,97,0.15);
+    }
+    input.has-prefix { padding-left: 32px; }
+    input.error { border-color: var(--error); }
+    input.error:focus { box-shadow: 0 0 0 3px rgba(255,107,107,0.15); }
+
+    .error-msg {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--error);
+    }
+    .error-msg.show { display: flex; }
+    .error-msg::before { content: '⚠'; font-size: 0.9rem; }
+
+    .btn {
+      width: 100%;
+      padding: 15px;
+      margin-top: 8px;
+      background: var(--orange);
+      color: #0D0D1A;
+      font-family: 'Space Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 20px rgba(244,162,97,0.3);
+    }
+    .btn:hover {
+      background: var(--orange-light);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(244,162,97,0.4);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+    .ticket-section {
+      display: none;
+      width: 100%;
+      max-width: 540px;
+      text-align: center;
+      animation: fadeUp 0.6s ease forwards;
+    }
+    .ticket-section.show { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .ticket-section h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(1.5rem, 5vw, 2.2rem);
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #fff 0%, var(--orange-light) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .ticket-section .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 40px;
+      line-height: 1.6;
+    }
+    .ticket-section .sub span { color: var(--orange-light); font-weight: 700; }
+
+    .ticket {
+      position: relative;
+      background: linear-gradient(135deg, #1A1040 0%, #0F1520 50%, #1A2010 100%);
+      border: 1px solid rgba(244,162,97,0.3);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04);
+      min-height: 220px;
+    }
+
+    .ticket::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(244,162,97,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244,162,97,0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .ticket::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--orange), var(--orange-light), transparent);
+    }
+
+    .ticket-perf {
+      position: absolute;
+      top: 50%; right: 0;
+      transform: translateY(-50%);
+      width: 2px;
+      height: 60%;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 6px,
+        var(--bg) 6px, var(--bg) 12px
+      );
+    }
+
+    .ticket-inner {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0;
+      z-index: 1;
+    }
+
+    .ticket-main {
+      padding: 28px 28px 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .ticket-top { display: flex; align-items: center; gap: 12px; }
+    .ticket-logo-icon {
+      width: 32px; height: 32px;
+      background: var(--orange);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .ticket-conf-name { font-family: 'Space Mono', monospace; font-size: 1.1rem; font-weight: 700; color: #fff; }
+    .ticket-conf-date { font-size: 0.78rem; color: var(--muted); margin-top: 1px; }
+
+    .ticket-user { display: flex; align-items: center; gap: 14px; }
+    .ticket-avatar {
+      width: 54px; height: 54px; border-radius: 12px;
+      object-fit: cover; border: 2px solid rgba(244,162,97,0.4); flex-shrink: 0;
+    }
+    .ticket-avatar-placeholder {
+      width: 54px; height: 54px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--orange), var(--orange-light));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 900; color: #0D0D1A; flex-shrink: 0;
+      border: 2px solid rgba(244,162,97,0.4);
+    }
+    .ticket-name { font-family: 'Space Mono', monospace; font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .ticket-github { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+    .ticket-github svg { width: 13px; height: 13px; fill: var(--muted); }
+
+    .ticket-side {
+      width: 60px; display: flex; align-items: center; justify-content: center;
+      border-left: 1px dashed rgba(244,162,97,0.2); padding: 20px 0;
+    }
+    .ticket-number {
+      font-family: 'Space Mono', monospace; font-size: 0.75rem; font-weight: 700;
+      color: var(--orange); letter-spacing: 0.2em;
+      writing-mode: vertical-rl; text-orientation: mixed;
+      transform: rotate(180deg); opacity: 0.7;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 22px 18px; }
+      .ticket-main { padding: 22px 20px; }
+      .ticket-side { width: 48px; }
+      .ticket-conf-name { font-size: 0.95rem; }
+      .ticket-name { font-size: 1rem; }
+    }
+
+    .reset-btn {
+      display: inline-block; margin-top: 28px;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-family: 'Inconsolata', monospace;
+      font-size: 0.9rem; padding: 10px 22px; border-radius: 10px;
+      cursor: pointer; transition: border-color 0.2s, color 0.2s;
+    }
+    .reset-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    .upload-actions { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+    .upload-actions button {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-family: 'Inconsolata', monospace;
+      font-size: 0.78rem; padding: 5px 12px; border-radius: 6px;
+      cursor: pointer; transition: border-color 0.2s, color 0.2s;
+    }
+    .upload-actions button:hover { border-color: var(--orange); color: var(--orange); }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="logo" aria-label="Coding Conf">
+    <div class="logo-icon">⚡</div>
+    Coding<span style="color:var(--orange)">Conf</span>
+  </div>
+
+  <!-- FORM -->
+  <section class="form-section" id="formSection" aria-label="Registration form">
+    <h1>Your Journey to<br>Coding Conf 2025 Starts Here!</h1>
+    <p>Secure your spot at next year's biggest coding conference. Fill in your details below and generate your ticket.</p>
+
+    <div class="card" role="main">
+      <form id="ticketForm" novalidate>
+
+        <div class="field">
+          <label for="avatarInput">Upload Avatar</label>
+          <div class="upload-zone" id="uploadZone" role="button" tabindex="0"
+               aria-describedby="uploadHint uploadError"
+               aria-label="Upload avatar image. Click or drag and drop.">
+            <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/gif"
+                   aria-label="Choose avatar file" tabindex="-1" />
+            <div id="uploadPlaceholder" class="upload-placeholder">
+              <div class="upload-icon">📷</div>
+              <span><strong>Drag & drop</strong> or click to upload</span>
+            </div>
+            <div id="uploadPreview" class="upload-preview" style="display:none">
+              <img id="previewImg" src="" alt="Avatar preview" />
+              <div>
+                <div style="font-size:0.85rem;color:var(--text);" id="uploadedFileName"></div>
+                <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Image uploaded</div>
+              </div>
+            </div>
+          </div>
+          <div class="upload-actions" id="uploadActions" style="display:none">
+            <button type="button" id="removeBtn" aria-label="Remove uploaded image">✕ Remove</button>
+            <button type="button" id="changeBtn" aria-label="Change uploaded image">↺ Change</button>
+          </div>
+          <p class="upload-hint" id="uploadHint">Upload your photo (JPG, PNG, GIF) — max 500KB.</p>
+          <div class="error-msg" id="uploadError" role="alert" aria-live="polite"></div>
+        </div>
+
+        <div class="field">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" name="fullName" placeholder="e.g. Alex Chen"
+                 autocomplete="name" aria-required="true" aria-describedby="nameError" />
+          <div class="error-msg" id="nameError" role="alert" aria-live="polite"></div>
+        </div>
+
+        <div class="field">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" placeholder="e.g. alexchen@email.com"
+                 autocomplete="email" aria-required="true" aria-describedby="emailError" />
+          <div class="error-msg" id="emailError" role="alert" aria-live="polite"></div>
+        </div>
+
+        <div class="field">
+          <label for="github">GitHub Username</label>
+          <div class="input-wrap">
+            <span class="prefix" aria-hidden="true">@</span>
+            <input type="text" id="github" name="github" class="has-prefix"
+                   placeholder="yourusername" autocomplete="off"
+                   aria-required="true" aria-describedby="githubError" />
+          </div>
+          <div class="error-msg" id="githubError" role="alert" aria-live="polite"></div>
+        </div>
+
+        <button type="submit" class="btn">Generate My Ticket →</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- TICKET -->
+  <section class="ticket-section" id="ticketSection" aria-label="Generated conference ticket" aria-live="polite">
+    <h1>Congrats, <span id="ticketNameHeading" style="-webkit-text-fill-color:var(--orange-light);"></span>!<br>Your ticket is ready.</h1>
+    <p class="sub">We've emailed your ticket to <span id="ticketEmailDisplay"></span> and will send updates in the run up to the event.</p>
+
+    <div class="ticket" role="region" aria-label="Conference ticket">
+      <div class="ticket-inner">
+        <div class="ticket-main">
+          <div class="ticket-top">
+            <div class="ticket-logo-icon">⚡</div>
+            <div>
+              <div class="ticket-conf-name">Coding Conf</div>
+              <div class="ticket-conf-date">Jan 31, 2025 · Austin, TX</div>
+            </div>
+          </div>
+          <div class="ticket-user">
+            <div id="ticketAvatarWrap"></div>
+            <div>
+              <div class="ticket-name" id="ticketName"></div>
+              <div class="ticket-github">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.54-1.38-1.33-1.75-1.33-1.75-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.83 2.8 1.3 3.48 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.23-3.22-.12-.3-.53-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 3-.4c1.02.005 2.04.14 3 .4 2.28-1.55 3.29-1.23 3.29-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
+                <span id="ticketGithub"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ticket-perf"></div>
+        <div class="ticket-side">
+          <div class="ticket-number" id="ticketNumber"></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="reset-btn" id="resetBtn">← Generate another ticket</button>
+  </section>
+</div>
+
+<script>
+  let avatarDataUrl = null;
+  let avatarFile = null;
+
+  const form = document.getElementById('ticketForm');
+  const formSection = document.getElementById('formSection');
+  const ticketSection = document.getElementById('ticketSection');
+  const uploadZone = document.getElementById('uploadZone');
+  const avatarInput = document.getElementById('avatarInput');
+  const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+  const uploadPreview = document.getElementById('uploadPreview');
+  const uploadActions = document.getElementById('uploadActions');
+  const previewImg = document.getElementById('previewImg');
+  const uploadedFileName = document.getElementById('uploadedFileName');
+  const removeBtn = document.getElementById('removeBtn');
+  const changeBtn = document.getElementById('changeBtn');
+
+  function handleFile(file) {
+    const validTypes = ['image/jpeg', 'image/png', 'image/gif'];
+    if (!validTypes.includes(file.type)) {
+      showUploadError('File type must be JPG, PNG, or GIF.');
+      return;
+    }
+    if (file.size > 500 * 1024) {
+      showUploadError('File too large. Max size is 500KB.');
+      return;
+    }
+    clearError('uploadError');
+    avatarFile = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      avatarDataUrl = e.target.result;
+      previewImg.src = avatarDataUrl;
+      uploadedFileName.textContent = file.name;
+      uploadPlaceholder.style.display = 'none';
+      uploadPreview.style.display = 'flex';
+      uploadActions.style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function showUploadError(msg) {
+    const el = document.getElementById('uploadError');
+    el.textContent = msg;
+    el.classList.add('show');
+  }
+
+  function clearUpload() {
+    avatarDataUrl = null;
+    avatarFile = null;
+    avatarInput.value = '';
+    uploadPlaceholder.style.display = 'flex';
+    uploadPreview.style.display = 'none';
+    uploadActions.style.display = 'none';
+    clearError('uploadError');
+  }
+
+  uploadZone.addEventListener('click', (e) => {
+    if (e.target === changeBtn || e.target === removeBtn) return;
+    avatarInput.click();
+  });
+  uploadZone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); avatarInput.click(); }
+  });
+  avatarInput.addEventListener('change', () => {
+    if (avatarInput.files[0]) handleFile(avatarInput.files[0]);
+  });
+  uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  removeBtn.addEventListener('click', (e) => { e.stopPropagation(); clearUpload(); });
+  changeBtn.addEventListener('click', (e) => { e.stopPropagation(); avatarInput.click(); });
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.add('show');
+    const prev = el.previousElementSibling;
+    if (prev && prev.tagName === 'INPUT') { prev.classList.add('error'); prev.setAttribute('aria-invalid', 'true'); }
+    if (prev && prev.classList.contains('input-wrap')) {
+      const inp = prev.querySelector('input');
+      if (inp) { inp.classList.add('error'); inp.setAttribute('aria-invalid', 'true'); }
+    }
+  }
+
+  function clearError(id) {
+    const el = document.getElementById(id);
+    el.textContent = '';
+    el.classList.remove('show');
+    const prev = el.previousElementSibling;
+    if (prev && prev.tagName === 'INPUT') { prev.classList.remove('error'); prev.removeAttribute('aria-invalid'); }
+    if (prev && prev.classList.contains('input-wrap')) {
+      const inp = prev.querySelector('input');
+      if (inp) { inp.classList.remove('error'); inp.removeAttribute('aria-invalid'); }
+    }
+  }
+
+  function validateForm() {
+    let valid = true;
+    const name = document.getElementById('fullName').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const github = document.getElementById('github').value.trim();
+    const emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!name) { showError('nameError', 'Full name is required.'); valid = false; }
+    else clearError('nameError');
+
+    if (!email) { showError('emailError', 'Email address is required.'); valid = false; }
+    else if (!emailReg.test(email)) { showError('emailError', 'Please enter a valid email address.'); valid = false; }
+    else clearError('emailError');
+
+    if (!github) { showError('githubError', 'GitHub username is required.'); valid = false; }
+    else clearError('githubError');
+
+    return valid;
+  }
+
+  document.getElementById('fullName').addEventListener('blur', () => {
+    const v = document.getElementById('fullName').value.trim();
+    if (!v) showError('nameError', 'Full name is required.'); else clearError('nameError');
+  });
+  document.getElementById('email').addEventListener('blur', () => {
+    const v = document.getElementById('email').value.trim();
+    const reg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!v) showError('emailError', 'Email address is required.');
+    else if (!reg.test(v)) showError('emailError', 'Please enter a valid email address.');
+    else clearError('emailError');
+  });
+  document.getElementById('github').addEventListener('blur', () => {
+    const v = document.getElementById('github').value.trim();
+    if (!v) showError('githubError', 'GitHub username is required.'); else clearError('githubError');
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!validateForm()) {
+      const first = form.querySelector('[aria-invalid="true"]');
+      if (first) first.focus();
+      return;
+    }
+    const name = document.getElementById('fullName').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const github = document.getElementById('github').value.trim();
+
+    document.getElementById('ticketNameHeading').textContent = name.split(' ')[0];
+    document.getElementById('ticketEmailDisplay').textContent = email;
+    document.getElementById('ticketName').textContent = name;
+    document.getElementById('ticketGithub').textContent = '@' + github;
+    document.getElementById('ticketNumber').textContent = '#' + String(Math.floor(Math.random() * 900000 + 100000));
+
+    const avatarWrap = document.getElementById('ticketAvatarWrap');
+    if (avatarDataUrl) {
+      avatarWrap.innerHTML = `<img class="ticket-avatar" src="${avatarDataUrl}" alt="${name}'s avatar" />`;
+    } else {
+      avatarWrap.innerHTML = `<div class="ticket-avatar-placeholder">${name.charAt(0).toUpperCase()}</div>`;
+    }
+
+    formSection.style.display = 'none';
+    ticketSection.classList.add('show');
+    ticketSection.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    form.reset();
+    clearUpload();
+    ['nameError','emailError','githubError'].forEach(clearError);
+    formSection.style.display = '';
+    ticketSection.classList.remove('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>
